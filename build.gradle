@@ -1,0 +1,29 @@
+allprojects {
+    version = '1.0'
+    ext {
+        appName = "Game3T"
+        gdxVersion = '1.12.1'
+    }
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+project(":core") {
+    apply plugin: "java-library"
+
+    dependencies {
+        api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    }
+}
+
+project(":desktop") {
+    apply plugin: "java-library"
+
+    dependencies {
+        implementation project(":core")
+        api "com.badlogicgames.gdx:gdx-backend-lwjgl:$gdxVersion"
+        api "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    }
+}
