@@ -44,7 +44,7 @@ public class Fase2 implements Screen {
 
     private static  final int FRAME_COLS = 3, FRAME_ROWS =1;
     private static final float FRAME_TIME = 0.12f;
-    private static final int PONTOS_VITORIA = 300;
+    private static final int PONTOS_VITORIA = 150;
     private static final float DURACAO_ATAQUE = 0.25f;
     private static final float INTERVALO_ATAQUE = 0.15f;
 
@@ -52,9 +52,10 @@ public class Fase2 implements Screen {
     private boolean atacando = false;
     private float ataqueTempo = -1f;
 
-    /** Progresso na Fase 2: 0 (começo, ~50 pontos) até 250 (perto dos 300 pontos do fim). */
+    /** Progresso na Fase 2: 0 (começo, 50 pontos) até 250 (nos 150 pontos do fim). */
     private int progresso() {
-        return Math.max(0, Math.min(250, game.pontos - 50));
+        float p = (game.pontos - 50) * 250f / (PONTOS_VITORIA - 50);
+        return Math.max(0, Math.min(250, Math.round(p)));
     }
 
     /** Inimigo com defesa: o forte (Inimigo 3) precisa de 2 golpes. */
@@ -63,6 +64,8 @@ public class Fase2 implements Screen {
         boolean forte;
         int vida = 1;
         float recuperacao;
+        boolean morrendo;   // acabou de morrer: pisca branco por um instante e some
+        float tempoMorte;
     }
 
     /** Ordem dos quadros da folha: passo, parado, passo, parado (anda mais fluido). */
@@ -84,6 +87,7 @@ public class Fase2 implements Screen {
     private Texture pirataAtaqueLTexture;
     private Texture pirataAtaqueRTexture;
     private Texture espadaTexture;
+    private float danoTempo; // pirata piscando em vermelho ao levar dano
     private Texture moedaTexture;
     private Sound moedaSound;
     private boolean moedaAtiva;
@@ -361,6 +365,7 @@ public class Fase2 implements Screen {
             ataqueTempo = DURACAO_ATAQUE;
         }
         ataqueTempo -= Gdx.graphics.getDeltaTime();
+        danoTempo -= Gdx.graphics.getDeltaTime();
         atacando = ataqueTempo > 0;
 
         if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)){
@@ -405,7 +410,8 @@ public class Fase2 implements Screen {
 
         if(vidas>0 && instruction && carrega) {
 
-
+            // vermelho enquanto o pirata está levando dano
+            if (danoTempo > 0) game.batch.setColor(1f, 0.25f, 0.25f, 1f);
 
             if (!atacando) {
                 espada.y = 0;
@@ -495,6 +501,7 @@ public class Fase2 implements Screen {
                 if (pirata.x > 600 - 64) pirata.x = 600 - 64;
                 att = 0;
             //}
+            game.batch.setColor(Color.WHITE);
 
         }
 
@@ -535,6 +542,11 @@ public class Fase2 implements Screen {
         if(instruction) {
             for (Iterator<Inimigo> iter = iniLeft.iterator(); iter.hasNext(); ) {
                 Inimigo enemy = iter.next();
+                if (enemy.morrendo) {
+                    enemy.tempoMorte -= Gdx.graphics.getDeltaTime();
+                    if (enemy.tempoMorte <= 0) iter.remove();
+                    continue;
+                }
                 enemy.x += velocidade(enemy) * Gdx.graphics.getDeltaTime();
                 enemy.recuperacao -= Gdx.graphics.getDeltaTime();
 
@@ -547,6 +559,7 @@ public class Fase2 implements Screen {
                 //colisão com o pirata
                 if (enemy.overlaps(pirata) && (!atacando && (espada.overlaps(enemy)))) {
                     vidas--;
+                    danoTempo = 0.35f;
                     iter.remove();
                     continue;
                 }
@@ -555,8 +568,9 @@ public class Fase2 implements Screen {
                 if (espada.overlaps(enemy) && (atacando) && enemy.recuperacao <= 0) {
                     enemy.vida--;
                     if (enemy.vida <= 0) {
-                        game.pontos += enemy.forte ? 30 : 10;
-                        iter.remove();
+                        game.pontos += enemy.forte ? 20 : 10;
+                        enemy.morrendo = true;
+                        enemy.tempoMorte = 0.15f;
                     } else {
                         enemy.recuperacao = 0.35f;
                         enemy.x -= 40;
@@ -572,9 +586,7 @@ public class Fase2 implements Screen {
             for (Inimigo ini : iniRight) {
 
                 TextureRegion currentFrame = (ini.forte ? forteParaEsquerda : walkAnimation).getKeyFrame(stateTime + ini.fase, true);
-                game.batch.begin();
-                game.batch.draw(currentFrame, ini.x, ini.y);
-                game.batch.end();
+                desenhaInimigo(currentFrame, ini);
             }
         }
 
@@ -583,12 +595,18 @@ public class Fase2 implements Screen {
         if(instruction) {
             for (Iterator<Inimigo> iter = iniRight.iterator(); iter.hasNext(); ) {
                 Inimigo enemy = iter.next();
+                if (enemy.morrendo) {
+                    enemy.tempoMorte -= Gdx.graphics.getDeltaTime();
+                    if (enemy.tempoMorte <= 0) iter.remove();
+                    continue;
+                }
                 enemy.x -= velocidade(enemy) * Gdx.graphics.getDeltaTime();
                 enemy.recuperacao -= Gdx.graphics.getDeltaTime();
 
                 //colisão com o pirata
                 if (enemy.overlaps(pirata) && (!atacando)) {
                     vidas--;
+                    danoTempo = 0.35f;
                     iter.remove();
                     continue;
                 }
@@ -604,8 +622,9 @@ public class Fase2 implements Screen {
                 if (espada.overlaps(enemy) && atacando && enemy.recuperacao <= 0) {
                     enemy.vida--;
                     if (enemy.vida <= 0) {
-                        game.pontos += enemy.forte ? 30 : 10;
-                        iter.remove();
+                        game.pontos += enemy.forte ? 20 : 10;
+                        enemy.morrendo = true;
+                        enemy.tempoMorte = 0.15f;
                     } else {
                         enemy.recuperacao = 0.35f;
                         enemy.x += 40;
@@ -621,9 +640,7 @@ public class Fase2 implements Screen {
             for (Inimigo ini : iniLeft) {
 
                 TextureRegion currentFrame = (ini.forte ? forteParaDireita : iniLeftWalk).getKeyFrame(stateTime + ini.fase, true);
-                game.batch.begin();
-                game.batch.draw(currentFrame, ini.x, ini.y);
-                game.batch.end();
+                desenhaInimigo(currentFrame, ini);
             }
         }
 
@@ -668,9 +685,28 @@ public class Fase2 implements Screen {
         game.batch.end();
     }
 
+    /** Desenha o inimigo; com um brilho branco por cima quando acabou de levar um golpe. */
+    private void desenhaInimigo(TextureRegion frame, Inimigo ini) {
+        game.batch.begin();
+        game.batch.draw(frame, ini.x, ini.y);
+        if (ini.morrendo || ini.recuperacao > 0.2f) {
+            game.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+            game.batch.setColor(1f, 1f, 1f, 0.85f);
+            game.batch.draw(frame, ini.x, ini.y);
+            game.batch.setColor(Color.WHITE);
+            game.batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        }
+        game.batch.end();
+    }
+
     private void geraInimigos() {
-        // começa com um inimigo a cada ~2,6 s e chega a ~0,7 s perto dos 300 pontos
-        if (TimeUtils.nanoTime() - lastEnemyTime > 2600000000L - progresso() * 7560000L) {
+        // começa com um inimigo a cada ~3,4 s e chega a ~1,6 s perto dos 300 pontos,
+        // com um limite de inimigos vivos na tela (2 no início, até 4 no fim)
+        int vivos = 0;
+        for (Inimigo e : iniLeft) if (!e.morrendo) vivos++;
+        for (Inimigo e : iniRight) if (!e.morrendo) vivos++;
+        int limite = 2 + (int) (progresso() / 90f);
+        if (vivos < limite && TimeUtils.nanoTime() - lastEnemyTime > 3400000000L - progresso() * 7200000L) {
 
             int r = MathUtils.random(2);
             switch (r) {
@@ -735,15 +771,15 @@ public class Fase2 implements Screen {
         for (Texture t : inimigo3Tex) t.dispose();
     }
 
-    /** Velocidade em px/s: sobe de 100 até ~136 conforme os pontos; o forte é 30% mais rápido. */
+    /** Velocidade em px/s: sobe de 65 até ~95 conforme os pontos; o forte é 25% mais rápido. */
     private float velocidade(Inimigo e) {
-        float v = 100 + progresso() * 0.144f;
-        return e.forte ? v * 1.3f : v;
+        float v = 65 + progresso() * 0.12f;
+        return e.forte ? v * 1.25f : v;
     }
 
     private Inimigo novoInimigo() {
         Inimigo e = new Inimigo();
-        if (game.pontos >= 100 && MathUtils.random() < Math.min(0.4f, 0.15f + (game.pontos - 100) * 0.0012f)) {
+        if (game.pontos >= 80 && MathUtils.random() < Math.min(0.4f, 0.15f + (game.pontos - 80) * 0.004f)) {
             e.forte = true;
             e.vida = 2;
         }

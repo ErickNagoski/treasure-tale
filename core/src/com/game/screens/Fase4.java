@@ -60,6 +60,7 @@ public class Fase4 implements Screen {
     private PlayGame game;
     private Viewport gamePort;
     private com.game.classes.PauseMenu pausa;
+    private Texture instrTex;
 
     //Texturas
     private Texture backGroundTexture, barcoTexture, vidaTexture, gameOverTexture, finalTexture;
@@ -107,6 +108,7 @@ public class Fase4 implements Screen {
         camera.setToOrtho(false, WIDTH, HEIGHT);
         gamePort = new FitViewport(WIDTH, HEIGHT, camera);
         pausa = new com.game.classes.PauseMenu(game, camera);
+        instrTex = new Texture("instrucoesFase4.png");
         stage = new Stage(new ScreenViewport());
         stagepts = new Stage(new ScreenViewport());
 
@@ -202,13 +204,7 @@ public class Fase4 implements Screen {
 
         if (!instruction) {
             game.batch.begin();
-            game.batch.draw(backGroundTexture, 0, 0);
-            font.setColor(Color.WHITE);
-            font.draw(game.batch, "FASE 4 - O POLVO", 230, 340);
-            font.draw(game.batch, "Setas: mover o barco", 200, 280);
-            font.draw(game.batch, "ESPACO: atirar no polvo", 200, 240);
-            font.draw(game.batch, "Fuja dos tentaculos (veja o aviso na agua)", 120, 200);
-            font.draw(game.batch, "ENTER para comecar", 200, 140);
+            game.batch.draw(instrTex, 0, -20);
             game.batch.end();
             if (Gdx.input.isKeyPressed(Input.Keys.ENTER)) {
                 instruction = true;
@@ -288,7 +284,7 @@ public class Fase4 implements Screen {
                     tempoMorte = 0;
                     tentaculos.clear();
                     manchas.clear();
-                    game.pontos += 100;
+                    game.pontos += 250;
                     sound.stop();
                 }
             } else if (t.y > HEIGHT) {
@@ -499,6 +495,7 @@ public class Fase4 implements Screen {
     @Override
     public void dispose() {
         pausa.dispose();
+        instrTex.dispose();
         sound.stop();
         sound.dispose();
         gameoverSound.dispose();

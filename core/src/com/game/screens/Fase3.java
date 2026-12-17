@@ -35,8 +35,8 @@ import static com.game.classes.Functions.saveHighScore;
  */
 public class Fase3 implements Screen {
 
-    private static final int PONTOS_INICIO = 300;
-    private static final int PONTOS_VITORIA = 500;
+    private static final int PONTOS_INICIO = 150;
+    private static final int PONTOS_VITORIA = 300;
     private static final int MAX_VIDAS = 5;
     private static final float RAIO_PUXAO = 190f;     // distância em que o redemoinho começa a puxar
     private static final float FORCA_PUXAO = 170f;    // px/s no máximo (o barco anda 200 px/s)
@@ -55,6 +55,7 @@ public class Fase3 implements Screen {
     private PlayGame game;
     private Viewport gamePort;
     private com.game.classes.PauseMenu pausa;
+    private Texture instrTex;
 
     //Textures
     private Texture backGroundTexture;
@@ -105,6 +106,7 @@ public class Fase3 implements Screen {
         camera.setToOrtho(false, WIDTH, HEIGHT);
         gamePort = new FitViewport(WIDTH, HEIGHT, camera);
         pausa = new com.game.classes.PauseMenu(game, camera);
+        instrTex = new Texture("instrucoesFase3.png");
         stage = new Stage(new ScreenViewport());
         stagepts = new Stage(new ScreenViewport());
 
@@ -211,13 +213,7 @@ public class Fase3 implements Screen {
 
         if (!instruction) {
             game.batch.begin();
-            game.batch.draw(backGroundTexture, 0, 0);
-            font.setColor(Color.WHITE);
-            font.draw(game.batch, "FASE 3 - REDEMOINHOS", 200, 340);
-            font.draw(game.batch, "Setas: mover o barco", 200, 280);
-            font.draw(game.batch, "Fuja das pedras e dos redemoinhos", 200, 240);
-            font.draw(game.batch, "Pegue os coracoes para ganhar vida", 200, 200);
-            font.draw(game.batch, "ENTER para comecar", 200, 140);
+            game.batch.draw(instrTex, 0, -20);
             game.batch.end();
             if (Gdx.input.isKeyPressed(Input.Keys.ENTER)) {
                 instruction = true;
@@ -457,6 +453,7 @@ public class Fase3 implements Screen {
     @Override
     public void dispose() {
         pausa.dispose();
+        instrTex.dispose();
         sound.stop();
         sound.dispose();
         gameoverSound.dispose();

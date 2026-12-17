@@ -4,9 +4,12 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector3;
@@ -29,6 +32,8 @@ public class MenuConfigScreen implements Screen {
     private Viewport gamePort;
 
     private Texture imagemFundo;
+    private BitmapFont fonteValor;
+    private GlyphLayout layout = new GlyphLayout();
     private boolean saiDaTela = false;
 
     private Texture botaoMaisMusica;
@@ -59,9 +64,12 @@ public class MenuConfigScreen implements Screen {
         gamePort = new FitViewport(WIDTH, HEIGHT,camera);
 
         imagemFundo = new Texture(Gdx.files.internal("ImagemFundoConfig.png"));
+        fonteValor = new BitmapFont(Gdx.files.internal("fonte.fnt"));
+        fonteValor.getData().setScale(0.6f);
+        fonteValor.setColor(1f, 0.9f, 0f, 1f);
 
         botaoMaisMusicaR = new Rectangle();
-        botaoMaisMusicaR.setPosition(460,195);
+        botaoMaisMusicaR.setPosition(520,195);
         botaoMaisMusicaR.setSize(16,16);
 
         botaoMenosMusicaR = new Rectangle();
@@ -69,7 +77,7 @@ public class MenuConfigScreen implements Screen {
         botaoMenosMusicaR.setSize(16,16);
 
         botaoMaisFxR = new Rectangle();
-        botaoMaisFxR.setPosition(460,85);
+        botaoMaisFxR.setPosition(520,85);
         botaoMaisFxR.setSize(16,16);
 
         botaoMenosFxR = new Rectangle();
@@ -120,6 +128,9 @@ public class MenuConfigScreen implements Screen {
             game.batch.draw(botaoMenosMusica, botaoMenosMusicaR.x,botaoMenosMusicaR.y);
             game.batch.draw(botaoMaisFx, botaoMaisFxR.x,botaoMaisFxR.y);
             game.batch.draw(botaoMenosFx, botaoMenosFxR.x,botaoMenosFxR.y);
+            // valor atual (em %) entre os botoes - e +
+            desenhaValor(Config.audiomusica, botaoMenosMusicaR.y);
+            desenhaValor(Config.audioFx, botaoMenosFxR.y);
             game.batch.end();
 
             // converte o mouse (pixels da janela, y para baixo) para coordenadas do jogo
@@ -138,24 +149,28 @@ public class MenuConfigScreen implements Screen {
             if (acao.overlaps(botaoMaisMusicaR) && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)){
                 Config.audiomusica = MathUtils.clamp(Config.audiomusica + 0.1f, 0f, 1f);
                 musica.setVolume(musicaId, Config.audiomusica);
+                Config.salva();
                 System.out.println(Config.audiomusica);
             }
 
             if (acao.overlaps(botaoMenosMusicaR) && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)){
                 Config.audiomusica = MathUtils.clamp(Config.audiomusica - 0.1f, 0f, 1f);
                 musica.setVolume(musicaId, Config.audiomusica);
+                Config.salva();
                 System.out.println(Config.audiomusica);
             }
 
             if (acao.overlaps(botaoMaisFxR) && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)){
                 Config.audioFx = MathUtils.clamp(Config.audioFx + 0.1f, 0f, 1f);
                 efeito.play(0.5f * Config.audioFx);
+                Config.salva();
                 System.out.println(Config.audioFx);
             }
 
             if (acao.overlaps(botaoMenosFxR) && Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)){
                 Config.audioFx = MathUtils.clamp(Config.audioFx - 0.1f, 0f, 1f);
                 efeito.play(0.5f * Config.audioFx);
+                Config.salva();
                 System.out.println(Config.audioFx);
             }
 
@@ -163,6 +178,14 @@ public class MenuConfigScreen implements Screen {
 
             //}
         }
+    }
+
+    /** Escreve o volume em porcentagem, centralizado entre os botoes - e +. */
+    private void desenhaValor(float volume, float yBotao) {
+        String texto = Math.round(volume * 100) + "%";
+        layout.setText(fonteValor, texto);
+        float centro = (420 + 16 + 520) / 2f;
+        fonteValor.draw(game.batch, texto, centro - layout.width / 2, yBotao + 8 + layout.height / 2);
     }
 
     @Override
@@ -191,6 +214,7 @@ public class MenuConfigScreen implements Screen {
         musica.dispose();
         efeito.dispose();
         imagemFundo.dispose();
+        fonteValor.dispose();
         botaoMaisMusica.dispose();
         botaoMenosMusica.dispose();
         botaoMaisFx.dispose();

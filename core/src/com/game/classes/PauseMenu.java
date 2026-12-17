@@ -175,9 +175,11 @@ public class PauseMenu {
         if (linha == 0) {
             Config.audiomusica = MathUtils.clamp(Math.round((Config.audiomusica + sentido * 0.1f) * 10) / 10f, 0f, 1f);
             aplicaVolumeMusica();
+            Config.salva();
         } else {
             Config.audioFx = MathUtils.clamp(Math.round((Config.audioFx + sentido * 0.1f) * 10) / 10f, 0f, 1f);
             previa.play(0.5f * Config.audioFx);
+            Config.salva();
         }
     }
 

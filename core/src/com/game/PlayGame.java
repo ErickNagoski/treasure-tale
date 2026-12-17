@@ -16,6 +16,7 @@ public class PlayGame extends Game {
 	@Override
 	public void create () {
 		batch = new SpriteBatch();
+		com.game.classes.Config.carrega();
 		setScreen(new MenuScreen(this));
 	}
 

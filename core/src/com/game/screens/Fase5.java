@@ -71,8 +71,11 @@ public class Fase5 implements Screen {
     private PlayGame game;
     private Viewport gamePort;
     private com.game.classes.PauseMenu pausa;
+    private Texture instrTex;
 
     //Texturas
+    private Texture[] bauTex = new Texture[5]; // quadros do baú abrindo (1 a 4)
+    private int bauFrame;
     private Texture fundoTex, vidaTex, gameOverTex, finalTex, brancoTex, espadaTex;
     private Texture pirataParadoD, pirataParadoE, pirataAtaqueD, pirataAtaqueE, pirataSheetD, pirataSheetE;
     private Animation<TextureRegion> pirataAniD, pirataAniE;
@@ -120,13 +123,15 @@ public class Fase5 implements Screen {
         camera.setToOrtho(false, WIDTH, HEIGHT);
         gamePort = new FitViewport(WIDTH, HEIGHT, camera);
         pausa = new com.game.classes.PauseMenu(game, camera);
+        instrTex = new Texture("instrucoesFase5.png");
         stage = new Stage(new ScreenViewport());
         stagepts = new Stage(new ScreenViewport());
 
         fundoTex = new Texture("ilha_fundo.png");
+        for (int i = 1; i <= 4; i++) bauTex[i] = new Texture("bau_abre_" + i + ".png");
         vidaTex = new Texture("vida.png");
         gameOverTex = new Texture("gameover.png");
-        finalTex = new Texture("final.png");
+        finalTex = new Texture("final_tesouro.png");
         espadaTex = new Texture("espada.png");
         pirataParadoD = new Texture("pirataDireita0.png");
         pirataParadoE = new Texture("pirataEsquerda0.png");
@@ -240,14 +245,7 @@ public class Fase5 implements Screen {
 
         if (!instruction) {
             game.batch.begin();
-            game.batch.draw(fundoTex, -80, 0);
-            font.setColor(Color.WHITE);
-            font.draw(game.batch, "FASE 5 - A ILHA DO TESOURO", 150, 380);
-            font.draw(game.batch, "Setas: andar em todas as direcoes", 150, 320);
-            font.draw(game.batch, "ESPACO: atacar com a espada", 150, 280);
-            font.draw(game.batch, "Esqueletos nascem da areia e vao atras de voce", 100, 240);
-            font.draw(game.batch, "Pise nos ossos para destruir de vez", 150, 200);
-            font.draw(game.batch, "ENTER para comecar", 150, 140);
+            game.batch.draw(instrTex, 0, -20);
             game.batch.end();
             if (Gdx.input.isKeyPressed(Input.Keys.ENTER)) {
                 instruction = true;
@@ -592,6 +590,7 @@ public class Fase5 implements Screen {
     private void desenha() {
         game.batch.begin();
         game.batch.draw(fundoTex, -80, 0);
+        if (estado == BAU && bauFrame > 0) game.batch.draw(bauTex[bauFrame], 640, 40);
         game.batch.draw(vidaTex, 50, 430);
 
         // corações no chão
@@ -635,9 +634,16 @@ public class Fase5 implements Screen {
 
     private void bau(float delta) {
         tempoBau += delta;
+        // o baú se abre: quadros a cada 0,3 s a partir de 1,2 s; depois uma pausa com ele aberto
+        int novo = tempoBau < 1.2f ? 0 : Math.min(4, 1 + (int) ((tempoBau - 1.2f) / 0.3f));
+        if (novo != bauFrame) {
+            if (novo == 1 || novo == 4) vidaSound.play(Config.audioFx);
+            bauFrame = novo;
+        }
         desenha();
         // o baú brilha cada vez mais forte
         float a = MathUtils.clamp(tempoBau / 3f, 0f, 1f);
+        if (bauFrame >= 2) a = 0.5f; // com o baú aberto o brilho é mais suave
         float pulsa = 0.5f + 0.5f * MathUtils.sin(tempoBau * 8f);
         game.batch.begin();
         game.batch.setColor(1f, 0.9f, 0.4f, 0.15f + 0.45f * a * pulsa);
@@ -648,7 +654,7 @@ public class Fase5 implements Screen {
         game.batch.end();
         stage.act(delta);
         stage.draw();
-        if (tempoBau > 3.2f) {
+        if (tempoBau > 5.2f) {
             estado = VITORIA;
         }
     }
@@ -694,6 +700,7 @@ public class Fase5 implements Screen {
     @Override
     public void dispose() {
         pausa.dispose();
+        instrTex.dispose();
         sound.stop();
         sound.dispose();
         gameoverSound.dispose();
@@ -701,6 +708,7 @@ public class Fase5 implements Screen {
         ataqueSound.dispose();
         vidaSound.dispose();
         fundoTex.dispose();
+        for (int i = 1; i <= 4; i++) bauTex[i].dispose();
         vidaTex.dispose();
         gameOverTex.dispose();
         finalTex.dispose();
