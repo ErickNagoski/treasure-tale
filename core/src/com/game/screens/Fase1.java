@@ -41,6 +41,7 @@ public class Fase1  implements Screen {
     private OrthographicCamera camera;
     private PlayGame game;
     private Viewport gamePort;
+    private com.game.classes.PauseMenu pausa;
 
     //Textures
     private Texture backGroundTexture;
@@ -87,6 +88,7 @@ public class Fase1  implements Screen {
         camera = new OrthographicCamera();
         camera.setToOrtho(false,WIDTH, HEIGHT);
         gamePort = new FitViewport(WIDTH, HEIGHT, camera);
+        pausa = new com.game.classes.PauseMenu(game, camera);
         stage = new Stage(new ScreenViewport());
         stagepts = new Stage(new ScreenViewport());
 
@@ -176,11 +178,30 @@ public class Fase1  implements Screen {
 
     @Override
     public void render(float delta) {
+        if (pausa.estaAberto()) {
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+            pausa.atualizaEDesenha();
+            long d = pausa.consomeDuracaoPausa();
+            if (d > 0) {
+                lastPedraTime += d;
+            }
+            if (pausa.pediuMenu()) {
+                game.setScreen(new MenuScreen(game));
+            }
+            return;
+        }
+        renderJogo(delta);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+            pausa.abre();
+        }
+    }
+
+    private void renderJogo(float delta) {
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
             game.batch.setProjectionMatrix(camera.combined);
 
             if(cont2 ==1 && instruction){
-                sound.play(Config.audiomusica);
+                pausa.setMusica(sound, sound.play(Config.audiomusica));
                 cont2++;
             }
 
@@ -196,7 +217,7 @@ public class Fase1  implements Screen {
             }
         }
 
-        if(Gdx.input.isKeyPressed(Input.Keys.NUM_1)){
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)){
             game.pontos +=40;
         }
 
@@ -350,6 +371,7 @@ public class Fase1  implements Screen {
 
     @Override
     public void dispose() {
+        pausa.dispose();
         sound.stop();
         sound.dispose();
         gameoverSound.dispose();

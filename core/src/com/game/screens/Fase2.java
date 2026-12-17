@@ -39,11 +39,12 @@ public class Fase2 implements Screen {
     private OrthographicCamera camera;
     private PlayGame game;
     private Viewport gamePort;
+    private com.game.classes.PauseMenu pausa;
     private boolean carrega;
 
     private static  final int FRAME_COLS = 3, FRAME_ROWS =1;
     private static final float FRAME_TIME = 0.12f;
-    private static final int PONTOS_VITORIA = 500;
+    private static final int PONTOS_VITORIA = 300;
     private static final float DURACAO_ATAQUE = 0.25f;
     private static final float INTERVALO_ATAQUE = 0.15f;
 
@@ -51,9 +52,9 @@ public class Fase2 implements Screen {
     private boolean atacando = false;
     private float ataqueTempo = -1f;
 
-    /** Progresso na Fase 2: 0 (começo, ~50 pontos) até 450 (perto do fim). */
+    /** Progresso na Fase 2: 0 (começo, ~50 pontos) até 250 (perto dos 300 pontos do fim). */
     private int progresso() {
-        return Math.max(0, Math.min(450, game.pontos - 50));
+        return Math.max(0, Math.min(250, game.pontos - 50));
     }
 
     /** Inimigo com defesa: o forte (Inimigo 3) precisa de 2 golpes. */
@@ -83,6 +84,10 @@ public class Fase2 implements Screen {
     private Texture pirataAtaqueLTexture;
     private Texture pirataAtaqueRTexture;
     private Texture espadaTexture;
+    private Texture moedaTexture;
+    private Sound moedaSound;
+    private boolean moedaAtiva;
+    private float moedaX, moedaVida, moedaProx = 6f, moedaT;
     private BitmapFont font;
     private Texture pirataTexture;
     private Texture enemyLeftTexture;
@@ -148,6 +153,7 @@ public class Fase2 implements Screen {
         camera = new OrthographicCamera();
         camera.setToOrtho(false, WIDTH, HEIGHT);
         gamePort = new FitViewport(WIDTH, HEIGHT, camera);
+        pausa = new com.game.classes.PauseMenu(game, camera);
         stage = new Stage(new ScreenViewport());
         stagepts = new Stage(new ScreenViewport());
 
@@ -164,6 +170,8 @@ public class Fase2 implements Screen {
         pirataAtaqueLTexture = new Texture("pirataAtaqueL.png");
         pirataAtaqueRTexture = new Texture("pirataAtaqueR.png");
         espadaTexture = new Texture("espada.png");
+        moedaTexture = new Texture("moeda_ouro.png");
+        moedaSound = Gdx.audio.newSound(Gdx.files.internal("Effect - Pulo.wav"));
 
         textura = "pirataDireita0.png";
         pirataTexture = new Texture(textura);
@@ -323,6 +331,25 @@ public class Fase2 implements Screen {
 
     @Override
     public void render(float delta) {
+        if (pausa.estaAberto()) {
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+            pausa.atualizaEDesenha();
+            long d = pausa.consomeDuracaoPausa();
+            if (d > 0) {
+                lastEnemyTime += d;
+            }
+            if (pausa.pediuMenu()) {
+                game.setScreen(new MenuScreen(game));
+            }
+            return;
+        }
+        renderJogo(delta);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+            pausa.abre();
+        }
+    }
+
+    private void renderJogo(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         game.batch.setProjectionMatrix(camera.combined);
 
@@ -336,26 +363,21 @@ public class Fase2 implements Screen {
         ataqueTempo -= Gdx.graphics.getDeltaTime();
         atacando = ataqueTempo > 0;
 
-        if(Gdx.input.isKeyPressed(Input.Keys.NUM_2)){
+        if(Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)){
             game.pontos += 80;
         }
 
         if(cont2 ==1 && instruction){
-            sound.play(Config.audiomusica);
+            pausa.setMusica(sound, sound.play(Config.audiomusica));
             cont2++;
         }
 
-        if(game.pontos >= PONTOS_VITORIA){
+        if(game.pontos >= PONTOS_VITORIA && vidas > 0){
+            //terminou a Fase 2: o barco volta ao mar na Fase 3
             carrega = false;
-            if (Gdx.input.isKeyPressed(Input.Keys.ENTER)){
-
-                game.setScreen(new MenuScreen(game));
-
-            }
             sound.stop();
-            game.batch.begin();
-            game.batch.draw(finalTexture,0,0);
-            game.batch.end();
+            game.setScreen(new Fase3(game));
+            return;
         }
 
         //ANIMAÇÂO
@@ -606,15 +628,49 @@ public class Fase2 implements Screen {
         }
 
         if(vidas>0 && instruction && carrega){
+            atualizaMoeda(delta);
             stage.act(delta);
             stage.draw();
         }
 
     }
 
+    /** Moeda de ouro no convés: aparece poucas vezes, fica uns segundos e vale 15 pontos. */
+    private void atualizaMoeda(float delta) {
+        moedaT += delta;
+        if (!moedaAtiva) {
+            moedaProx -= delta;
+            if (moedaProx <= 0) {
+                moedaAtiva = true;
+                moedaX = MathUtils.random(110, 540);
+                moedaVida = 7f;
+            }
+            return;
+        }
+        moedaVida -= delta;
+        float y = pirata.y + 30 + 6 * MathUtils.sinDeg(moedaT * 200);
+        if (moedaX + 32 > pirata.x && moedaX < pirata.x + 90) {
+            moedaSound.play(Config.audioFx);
+            game.pontos += 15;
+            moedaAtiva = false;
+            moedaProx = MathUtils.random(10f, 16f);
+            return;
+        }
+        if (moedaVida <= 0) {
+            moedaAtiva = false;
+            moedaProx = MathUtils.random(8f, 12f);
+            return;
+        }
+        if (moedaVida < 2f && ((int) (moedaVida * 8)) % 2 == 0) return; // pisca no fim
+        float larg = 32 * Math.abs(MathUtils.cosDeg(moedaT * 240));
+        game.batch.begin();
+        game.batch.draw(moedaTexture, moedaX + 16 - larg / 2, y, larg, 32);
+        game.batch.end();
+    }
+
     private void geraInimigos() {
-        // começa com um inimigo a cada ~2,6 s e chega a ~0,7 s perto dos 500 pontos
-        if (TimeUtils.nanoTime() - lastEnemyTime > 2600000000L - progresso() * 4200000L) {
+        // começa com um inimigo a cada ~2,6 s e chega a ~0,7 s perto dos 300 pontos
+        if (TimeUtils.nanoTime() - lastEnemyTime > 2600000000L - progresso() * 7560000L) {
 
             int r = MathUtils.random(2);
             switch (r) {
@@ -650,6 +706,7 @@ public class Fase2 implements Screen {
 
     @Override
     public void dispose() {
+        pausa.dispose();
         sound.stop();
         sound.dispose();
         gameoverSound.dispose();
@@ -658,6 +715,8 @@ public class Fase2 implements Screen {
         stagepts.dispose();
         backGroundTexture.dispose();
         pirataTexture.dispose();
+        moedaSound.dispose();
+        moedaTexture.dispose();
         enemyLeftTexture.dispose();
         enemyRightTexture.dispose();
         walkSheet.dispose();
@@ -678,13 +737,13 @@ public class Fase2 implements Screen {
 
     /** Velocidade em px/s: sobe de 100 até ~136 conforme os pontos; o forte é 30% mais rápido. */
     private float velocidade(Inimigo e) {
-        float v = 100 + progresso() * 0.08f;
+        float v = 100 + progresso() * 0.144f;
         return e.forte ? v * 1.3f : v;
     }
 
     private Inimigo novoInimigo() {
         Inimigo e = new Inimigo();
-        if (game.pontos >= 100 && MathUtils.random() < Math.min(0.4f, 0.15f + (game.pontos - 100) * 0.0007f)) {
+        if (game.pontos >= 100 && MathUtils.random() < Math.min(0.4f, 0.15f + (game.pontos - 100) * 0.0012f)) {
             e.forte = true;
             e.vida = 2;
         }
