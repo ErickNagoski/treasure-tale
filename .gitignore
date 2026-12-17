@@ -133,3 +133,4 @@ pontos.txt
 .vscode/
 out/
 *.migrado
+dist/
